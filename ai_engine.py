@@ -3,57 +3,89 @@ from google import genai
 from google.genai import types
 from PIL import Image
 
-# הגדרת ה-Client של ה-AI
-# שים לב: לא כותבים את המפתח (API Key) ישירות בקוד שמעלים ל-GitHub!
-# הקוד קורא אותו ממשתנה סביבה בשם GEMINI_API_KEY
+
 def get_client():
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("Missing GEMINI_API_KEY environment variable.")
     return genai.Client(api_key=api_key)
 
-# מיפוי של מקצועות ותתי-נושאים כדי שהמערכת תשאל בצורה ממוקדת
+
 SUBJECT_TOPICS = {
-    "מתמטיקה": ["פונקציות", "משוואות ואי-שוויונות", "גיאומטריה", "טריגונומטריה", "חדו\"א / נגזרות", "הסתברות"],
-    "אנגלית": ["הבנת הנקרא (Unseen)", "דקדוק (Grammar)", "כתיבת חיבור", "אוצר מילים"],
-    "היסטוריה": ["סיכום אירועים", "שאלות מקור", "תאריכים ודמויות מפתח", "ניתוח סיבה ותוצאה"],
-    "פיזיקה": ["מכניקה", "חשמל ומגנטיות", "אופטיקה וגלים", "המרת יחידות"],
-    "ספרות": ["ניתוח שיר", "סיכום סיפור קצר", "אמצעים אומנותיים", "ניתוח דמויות"],
-    "מדעי המחשב": ["אלגוריתמים", "מבני נתונים", "Python / תכנות", "סיבוכיות"]
+    "Mathematics": [
+        "Functions",
+        "Equations & Inequalities",
+        "Geometry",
+        "Trigonometry",
+        "Calculus / Derivatives",
+        "Probability & Statistics",
+    ],
+    "English": [
+        "Reading Comprehension",
+        "Grammar",
+        "Essay Writing",
+        "Vocabulary",
+    ],
+    "History": [
+        "Event Summaries",
+        "Primary Source Analysis",
+        "Key Figures & Timelines",
+        "Cause & Effect",
+    ],
+    "Physics": [
+        "Mechanics",
+        "Electricity & Magnetism",
+        "Optics & Waves",
+        "Unit Conversions",
+    ],
+    "Literature": [
+        "Poem Analysis",
+        "Short Story Summary",
+        "Literary Devices",
+        "Character Analysis",
+    ],
+    "Computer Science": [
+        "Algorithms",
+        "Data Structures",
+        "Python / Programming",
+        "Time & Space Complexity",
+    ],
 }
 
-def summarize_image(image: Image.Image, subject: str, topic: str, extra_notes: str = "") -> str:
-    """
-    מקבל תמונה של דף עבודה, סיכום או עמוד מספר ומחזיר סיכום ממוקד בעברית.
-    """
+
+def summarize_image(
+    image: Image.Image, subject: str, topic: str, extra_notes: str = ""
+) -> str:
+    """Analyze a study image (textbook page, notes, worksheet) and return a structured summary."""
     client = get_client()
     prompt = f"""
-אתה עוזר לימודי אישי לתלמידים.
-התלמיד בחר במקצוע: {subject}
-תת-נושא: {topic}
-הערות נוספות מהתלמיד: {extra_notes if extra_notes else "אין"}
+You are a helpful open-source AI study assistant for students.
+Selected subject: {subject}
+Selected topic: {topic}
+Additional notes from the student: {extra_notes if extra_notes else "None"}
 
-נתח את התמונה המצורפת וצור סיכום ברור, מסודר ונוח ללמידה בעברית:
-1. כותרת ורעיון מרכזי.
-2. נקודות עיקריות / נוסחאות / הגדרות חשובות (בנקודות).
-3. הסבר קצר ופשוט לחלקים המורכבים.
-4. 2 שאלות תרגול קצרות לבדיקה עצמית.
+Analyze the uploaded image and create a clear, well-structured study summary in English:
+1. Title and core takeaway.
+2. Key points, formulas, or definitions (bulleted).
+3. Simple explanation of tricky concepts.
+4. 2 quick practice questions for self-testing.
 """
     response = client.models.generate_content(
         model="gemini-2.5-flash",
-        contents=[image, prompt]
+        contents=[image, prompt],
     )
     return response.text
 
-def chat_with_tutor(history: list, user_message: str, subject: str, topic: str) -> str:
-    """
-    מנהל שיחה רציפה עם עוזר AI שמותאם למקצוע ולנושא שנבחרו.
-    """
+
+def chat_with_tutor(
+    history: list, user_message: str, subject: str, topic: str
+) -> str:
+    """Run a multi-turn tutoring chat scoped to the chosen subject and topic."""
     client = get_client()
     system_instruction = (
-        f"אתה מורה פרטי סבלני וברור שעוזר לתלמיד ב-{subject}, "
-        f"ובמיוחד בנושא: {topic}. "
-        "ענה בעברית פשוטה, השתמש בדוגמאות קצרות, ואל תיתן רק תשובה סופית — הסבר את הדרך."
+        f"You are a patient, clear tutor helping a student with {subject}, "
+        f"specifically focusing on {topic}. "
+        "Explain concepts step by step with short examples rather than just giving a final answer."
     )
 
     formatted_contents = []
@@ -71,7 +103,7 @@ def chat_with_tutor(history: list, user_message: str, subject: str, topic: str) 
         contents=formatted_contents,
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
-            temperature=0.6
-        )
+            temperature=0.6,
+        ),
     )
     return response.text
