@@ -1,0 +1,10 @@
+# External Python packages required to run StudyMate AI.
+# Step 1: Install all dependencies by running:
+#   pip install -r requirements.txt
+# Step 2: Set your GEMINI_API_KEY environment variable before starting the app.
+# Step 3: Run the web interface with:
+#   streamlit run app.py
+
+streamlit
+google-genai
+pillow
